@@ -5,6 +5,7 @@ import {
   getAllTrackingDates, 
   getTodayDateString, 
   formatDateDisplay,
+  getEndDate,
   isFutureDate,
   isDateEnded 
 } from "@/lib/date-utils";
@@ -64,5 +65,14 @@ describe("Date Utilities and 365 Days Range", () => {
   it("should compute today's date in Asia/Kolkata timezone", () => {
     const todayKolkata = getTodayDateString("Asia/Kolkata");
     expect(todayKolkata).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("should support custom start dates for 365-day window", () => {
+    const customStart = "2026-12-06";
+    expect(getDayNumber("2026-12-06", customStart)).toBe(1);
+    expect(getEndDate(customStart)).toBe("2027-12-05");
+    expect(getDayNumber("2027-12-05", customStart)).toBe(365);
+    expect(getDayNumber("2026-12-05", customStart)).toBe(-1);
+    expect(getAllTrackingDates(customStart)).toHaveLength(365);
   });
 });

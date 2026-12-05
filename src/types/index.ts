@@ -50,6 +50,7 @@ export interface Profile {
   id: string;
   email?: string | null;
   timezone: string;
+  start_date?: string; // YYYY-MM-DD, defaults to START_DATE
   theme: 'light' | 'dark' | 'system';
   reminder_enabled: boolean;
   reminder_time: string;

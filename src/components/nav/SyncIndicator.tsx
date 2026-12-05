@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { syncEngine } from "@/lib/db/sync-engine";
 import { SyncState } from "@/types";
-import { CheckCircle2, Clock, RefreshCw, CloudOff, AlertCircle } from "lucide-react";
+import { Check, Clock, RefreshCw, CloudOff, AlertCircle } from "lucide-react";
+import { clsx } from "clsx";
 
 export function SyncIndicator() {
   const [state, setState] = useState<SyncState>("synced");
@@ -29,64 +30,66 @@ export function SyncIndicator() {
   };
 
   const formatLastSync = (isoStr: string | null) => {
-    if (!isoStr) return "Not synced yet";
+    if (!isoStr) return "Local";
     const d = new Date(isoStr);
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={handleSyncNow}
-        disabled={state === "syncing"}
-        className="group flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1 text-xs font-medium text-slate-700 shadow-sm backdrop-blur transition hover:border-slate-300 hover:bg-white active:scale-95 disabled:opacity-75 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-slate-700"
-        title={
-          state === "synced"
-            ? `Synced at ${formatLastSync(lastSyncedAt)}. Tap to sync now.`
-            : state === "pending"
-            ? `${pendingCount} changes waiting to sync. Tap to sync now.`
-            : state === "syncing"
-            ? "Syncing data across devices..."
-            : state === "offline"
-            ? "Offline. Changes are saved locally in IndexedDB."
-            : `Sync failed: ${errorMsg || "Unknown error"}. Tap to retry.`
-        }
-      >
-        {state === "synced" && (
-          <>
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="hidden sm:inline">Synced</span>
-          </>
-        )}
+    <button
+      onClick={handleSyncNow}
+      disabled={state === "syncing"}
+      className={clsx(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all active:scale-95 disabled:opacity-70",
+        "border border-[#E6E4DD] bg-white/80 text-[#6E6D68] hover:text-[#1C1C1E] hover:border-[#D4D1C7]",
+        "dark:border-[#2A2B30] dark:bg-[#18191C]/80 dark:text-[#98989F] dark:hover:text-[#F2F2F7]"
+      )}
+      title={
+        state === "synced"
+          ? `Synced (${formatLastSync(lastSyncedAt)}). Tap to sync now.`
+          : state === "pending"
+          ? `${pendingCount} pending change(s). Tap to sync.`
+          : state === "syncing"
+          ? "Syncing..."
+          : state === "offline"
+          ? "Offline mode — saved locally in IndexedDB."
+          : `Sync failed: ${errorMsg || "Unknown error"}. Tap to retry.`
+      }
+    >
+      {state === "synced" && (
+        <>
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2E7D5B] dark:bg-[#3E9C73]" />
+          <span className="hidden sm:inline">Synced</span>
+        </>
+      )}
 
-        {state === "pending" && (
-          <>
-            <Clock className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
-            <span>{pendingCount} Pending</span>
-          </>
-        )}
+      {state === "pending" && (
+        <>
+          <Clock className="h-3 w-3 text-[#B87324] dark:text-[#D9913B]" />
+          <span>{pendingCount} pending</span>
+        </>
+      )}
 
-        {state === "syncing" && (
-          <>
-            <RefreshCw className="h-3.5 w-3.5 text-sky-500 animate-spin" />
-            <span>Syncing...</span>
-          </>
-        )}
+      {state === "syncing" && (
+        <>
+          <RefreshCw className="h-3 w-3 text-[#3B6E8C] dark:text-[#5B93B5] animate-spin" />
+          <span>Syncing</span>
+        </>
+      )}
 
-        {state === "offline" && (
-          <>
-            <CloudOff className="h-3.5 w-3.5 text-slate-400" />
-            <span>Offline</span>
-          </>
-        )}
+      {state === "offline" && (
+        <>
+          <CloudOff className="h-3 w-3 text-[#6E6D68] dark:text-[#98989F]" />
+          <span>Offline</span>
+        </>
+      )}
 
-        {state === "error" && (
-          <>
-            <AlertCircle className="h-3.5 w-3.5 text-rose-500" />
-            <span className="text-rose-600 dark:text-rose-400">Sync retry</span>
-          </>
-        )}
-      </button>
-    </div>
+      {state === "error" && (
+        <>
+          <AlertCircle className="h-3 w-3 text-[#B84444] dark:text-[#D96666]" />
+          <span className="text-[#B84444] dark:text-[#D96666]">Retry sync</span>
+        </>
+      )}
+    </button>
   );
 }

@@ -1,6 +1,6 @@
 import { SEED_VOCABULARY_WORDS, VocabularyWord } from "./seed-words";
-import { getDayNumber, parseDateParts, dateStringToMidnightUtc } from "@/lib/date-utils";
-import { SPACING_INTERVALS_DAYS } from "@/lib/constants";
+import { getDayNumber, parseDateParts } from "@/lib/date-utils";
+import { SPACING_INTERVALS_DAYS, START_DATE } from "@/lib/constants";
 import { VocabularyProgress } from "@/types";
 
 export { SEED_VOCABULARY_WORDS };
@@ -18,8 +18,8 @@ const WORDS_BY_DAY = new Map<number, VocabularyWord>(
  * Within 2026-11-28 to 2027-11-27, each date has a unique, stable word (Days 1 to 365).
  * For dates outside this range, a deterministic hash formula cycles through the 365 words cleanly.
  */
-export function getWordForDate(dateStr: string): VocabularyWord {
-  const dayNum = getDayNumber(dateStr);
+export function getWordForDate(dateStr: string, startDate: string = START_DATE): VocabularyWord {
+  const dayNum = getDayNumber(dateStr, startDate);
   if (dayNum >= 1 && dayNum <= 365) {
     const word = WORDS_BY_DAY.get(dayNum);
     if (word) return word;

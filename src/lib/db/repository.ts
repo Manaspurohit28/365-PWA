@@ -2,6 +2,7 @@ import { db } from "./dexie";
 import { syncEngine } from "./sync-engine";
 import { DailyEntry, VocabularyProgress, Profile } from "@/types";
 import { getDayNumber } from "@/lib/date-utils";
+import { START_DATE } from "@/lib/constants";
 import { calculateDailyCompletion } from "@/lib/completion";
 import { calculateNextReview } from "@/lib/vocab";
 
@@ -205,6 +206,7 @@ export class Repository {
       id: existing?.id ?? data.id ?? "local-user",
       email: data.email !== undefined ? data.email : existing?.email ?? null,
       timezone: data.timezone ?? existing?.timezone ?? "Asia/Kolkata",
+      start_date: data.start_date ?? existing?.start_date ?? START_DATE,
       theme: data.theme ?? existing?.theme ?? "light",
       reminder_enabled: data.reminder_enabled ?? existing?.reminder_enabled ?? false,
       reminder_time: data.reminder_time ?? existing?.reminder_time ?? "21:00",

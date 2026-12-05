@@ -2,6 +2,7 @@ import { db } from "@/lib/db/dexie";
 import { repository } from "@/lib/db/repository";
 import { BackupData, BackupSchema, DailyEntry } from "@/types";
 import { START_DATE, END_DATE, TOTAL_DAYS, DEFAULT_TIMEZONE } from "@/lib/constants";
+import { getEndDate } from "@/lib/date-utils";
 
 export interface RestorePreview {
   valid: boolean;
@@ -25,6 +26,7 @@ export class BackupService {
     const vocabProgress = await db.vocabulary_progress.toArray();
     const profile = await repository.getProfile();
 
+    const activeStartDate = profile?.start_date ?? START_DATE;
     const backupData: BackupData = {
       version: 1,
       exported_at: new Date().toISOString(),
@@ -33,8 +35,8 @@ export class BackupService {
       daily_entries: dailyEntries,
       vocabulary_progress: vocabProgress,
       date_metadata: {
-        start_date: START_DATE,
-        end_date: END_DATE,
+        start_date: activeStartDate,
+        end_date: getEndDate(activeStartDate),
         total_days: TOTAL_DAYS,
         timezone: profile?.timezone ?? DEFAULT_TIMEZONE,
       },

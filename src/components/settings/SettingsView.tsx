@@ -6,22 +6,16 @@ import { backupService, RestorePreview } from "@/lib/backup";
 import { syncEngine } from "@/lib/db/sync-engine";
 import { useAuth } from "@/context/AuthContext";
 import { Profile, SyncState } from "@/types";
-import { DEFAULT_TIMEZONE } from "@/lib/constants";
-import { 
-  Settings, 
-  Download, 
-  Upload, 
-  User, 
-  Globe, 
-  Moon, 
-  Sun, 
-  Bell, 
-  RefreshCw, 
-  AlertTriangle, 
-  Check, 
+import { DEFAULT_TIMEZONE, START_DATE } from "@/lib/constants";
+import { getEndDate } from "@/lib/date-utils";
+import {
+  Settings,
+  Download,
+  User,
+  RefreshCw,
+  AlertTriangle,
   LogOut,
-  ShieldAlert,
-  FileText
+  FileText,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -37,13 +31,12 @@ const COMMON_TIMEZONES = [
 ];
 
 export function SettingsView() {
-  const { user, signIn, signUp, signOut, isConfigured } = useAuth();
+  const { user, signIn, signUp, signOut } = useAuth();
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [theme, setTheme] = useState<"light" | "dark" | "system">("light");
   const [timezone, setTimezone] = useState<string>(DEFAULT_TIMEZONE);
-  const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
-  const [reminderTime, setReminderTime] = useState<string>("21:00");
+  const [startDate, setStartDate] = useState<string>(START_DATE);
 
   // Auth form state
   const [authEmail, setAuthEmail] = useState<string>("");
@@ -54,7 +47,9 @@ export function SettingsView() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Backup & Restore
-  const [restorePreview, setRestorePreview] = useState<RestorePreview | null>(null);
+  const [restorePreview, setRestorePreview] = useState<RestorePreview | null>(
+    null
+  );
   const [rawRestoreJson, setRawRestoreJson] = useState<string>("");
   const [restoreStatus, setRestoreStatus] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
@@ -72,8 +67,7 @@ export function SettingsView() {
         setProfile(p);
         setTheme(p.theme || "light");
         setTimezone(p.timezone || DEFAULT_TIMEZONE);
-        setReminderEnabled(p.reminder_enabled || false);
-        setReminderTime(p.reminder_time || "21:00");
+        setStartDate(p.start_date || START_DATE);
       }
     });
 
@@ -82,7 +76,13 @@ export function SettingsView() {
       setSyncState(st);
       if (details?.lastSyncedAt) {
         const d = new Date(details.lastSyncedAt);
-        setLastSyncText(d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+        setLastSyncText(
+          d.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
       }
     });
 
@@ -96,15 +96,15 @@ export function SettingsView() {
     const updated = await repository.saveProfile(updates);
     setProfile(updated);
 
-    // Apply theme to document element
     if (updates.theme) {
       if (updates.theme === "dark") {
         document.documentElement.classList.add("dark");
       } else if (updates.theme === "light") {
         document.documentElement.classList.remove("dark");
       } else {
-        // system
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
         document.documentElement.classList.toggle("dark", prefersDark);
       }
     }
@@ -181,17 +181,24 @@ export function SettingsView() {
 
     try {
       if (isSignUpMode) {
-        const { error, requiresEmailConfirmation } = await signUp(authEmail, authPassword);
+        const { error, requiresEmailConfirmation } = await signUp(
+          authEmail,
+          authPassword
+        );
         if (error) throw error;
         if (requiresEmailConfirmation) {
-          setAuthMessage("Account created! Please check your email to confirm registration.");
+          setAuthMessage(
+            "Account created! Please check your email to confirm registration."
+          );
         } else {
           setAuthMessage("Account created and logged in!");
         }
       } else {
         const { error } = await signIn(authEmail, authPassword);
         if (error) throw error;
-        setAuthMessage("Logged in successfully! Data will sync across devices.");
+        setAuthMessage(
+          "Logged in successfully! Data will sync across devices."
+        );
       }
       setAuthPassword("");
     } catch (err: any) {
@@ -201,40 +208,42 @@ export function SettingsView() {
     }
   };
 
-  const isReminderDue = backupService.isBackupReminderDue(profile?.last_backup_at);
+  const isReminderDue = backupService.isBackupReminderDue(
+    profile?.last_backup_at
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+      <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs dark:border-[#2A2B30] dark:bg-[#18191C]">
         <div className="flex items-center gap-2">
-          <Settings className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Settings & Data Management
+          <Settings className="h-5 w-5 text-[#3B6E8C] dark:text-[#5B93B5]" />
+          <h2 className="text-xl font-semibold tracking-tight text-[#1C1C1E] dark:text-[#F2F2F7]">
+            Settings &amp; Data
           </h2>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-xs text-[#6E6D68] dark:text-[#98989F] mt-1">
           Device synchronization, reliable backups, timezone preferences, and appearance.
         </p>
-      </div>
+      </section>
 
       {/* Weekly Backup Reminder Banner */}
       {isReminderDue && (
-        <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs dark:border-amber-900/60 dark:bg-amber-950/30">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#E5B87E] bg-[#FDF4E7] p-4 text-xs dark:border-[#6B481B] dark:bg-[#291E11]">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <AlertTriangle className="h-4 w-4 text-[#B87324] dark:text-[#D9913B] shrink-0" />
             <div>
-              <p className="font-semibold text-amber-900 dark:text-amber-200">
+              <p className="font-semibold text-[#6B4212] dark:text-[#E5B87E]">
                 Weekly Backup Recommended
               </p>
-              <p className="text-amber-700 dark:text-amber-400">
+              <p className="text-[#8A5618] dark:text-[#D9913B]">
                 You have not exported a backup in the last 7 days. Always keep an independent copy.
               </p>
             </div>
           </div>
           <button
             onClick={handleExportJSON}
-            className="rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-500 shrink-0"
+            className="min-h-[36px] rounded-xl bg-[#B87324] px-3.5 py-1.5 font-semibold text-white hover:opacity-90 shrink-0 dark:bg-[#D9913B] dark:text-[#111214]"
           >
             Export Now
           </button>
@@ -242,53 +251,63 @@ export function SettingsView() {
       )}
 
       {/* Cloud Account & Cross-Device Sync */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+      <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs dark:border-[#2A2B30] dark:bg-[#18191C]">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <User className="h-5 w-5 text-slate-700 dark:text-slate-300" />
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Account & Synchronization
+            <User className="h-5 w-5 text-[#6E6D68] dark:text-[#98989F]" />
+            <h3 className="text-sm font-semibold text-[#1C1C1E] dark:text-[#F2F2F7]">
+              Account &amp; Synchronization
             </h3>
           </div>
           <button
             onClick={() => syncEngine.triggerSync()}
             disabled={syncState === "syncing"}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            className="min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-1 text-xs font-medium text-[#1C1C1E] hover:bg-[#F2F0EA] dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
           >
-            <RefreshCw className={clsx("h-3 w-3", syncState === "syncing" && "animate-spin")} />
+            <RefreshCw
+              className={clsx(
+                "h-3 w-3",
+                syncState === "syncing" && "animate-spin"
+              )}
+            />
             Sync Now
           </button>
         </div>
 
         {user ? (
           <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E6E4DD]/80 dark:bg-[#111214] dark:border-[#2A2B30]">
               <div>
-                <p className="font-semibold text-slate-900 dark:text-slate-100">{user.email}</p>
-                <p className="text-slate-500 dark:text-slate-400">
-                  Last synced: {lastSyncText} • Status: {syncState}
+                <p className="font-semibold text-[#1C1C1E] dark:text-[#F2F2F7]">
+                  {user.email}
+                </p>
+                <p className="text-[#6E6D68] dark:text-[#98989F] mt-0.5">
+                  Last synced: {lastSyncText} &bull; Status: {syncState}
                 </p>
               </div>
               <button
                 onClick={signOut}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-800 dark:text-rose-400"
+                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border border-[#F0D1D1] bg-[#FBEEEE] px-3 py-1.5 text-xs font-semibold text-[#B84444] hover:opacity-90 dark:border-[#422020] dark:bg-[#291414] dark:text-[#D96666]"
               >
                 <LogOut className="h-3.5 w-3.5" /> Sign Out
               </button>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-[#6E6D68] dark:text-[#98989F]">
               Your entries are protected by Row Level Security and automatically synced across phone, tablet, and laptop.
             </p>
           </div>
         ) : (
           <div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+            <p className="text-xs text-[#6E6D68] dark:text-[#98989F] mb-4">
               Sign in to keep your daily records synchronized across your Android phone, iPhone, and computer.
             </p>
 
-            <form onSubmit={handleAuthSubmit} className="space-y-3 max-w-sm text-xs">
+            <form
+              onSubmit={handleAuthSubmit}
+              className="space-y-3 max-w-sm text-xs"
+            >
               <div>
-                <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                <label className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA] block mb-1">
                   Email
                 </label>
                 <input
@@ -297,12 +316,12 @@ export function SettingsView() {
                   placeholder="your.email@example.com"
                   value={authEmail}
                   onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full min-h-[38px] rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-xs text-[#1C1C1E] focus:border-[#3B6E8C] focus:bg-white focus:outline-none dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
                 />
               </div>
 
               <div>
-                <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+                <label className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA] block mb-1">
                   Password
                 </label>
                 <input
@@ -312,50 +331,57 @@ export function SettingsView() {
                   placeholder="••••••••"
                   value={authPassword}
                   onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full min-h-[38px] rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-xs text-[#1C1C1E] focus:border-[#3B6E8C] focus:bg-white focus:outline-none dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
                 />
               </div>
 
               {authError && (
-                <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{authError}</p>
+                <p className="text-xs text-[#B84444] dark:text-[#D96666] font-medium">
+                  {authError}
+                </p>
               )}
               {authMessage && (
-                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                <p className="text-xs text-[#2E7D5B] dark:text-[#3E9C73] font-medium">
                   {authMessage}
                 </p>
               )}
 
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-3 pt-1">
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900"
+                  className="min-h-[38px] rounded-xl bg-[#1C1C1E] px-4 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50 dark:bg-[#F2F2F7] dark:text-[#111214]"
                 >
-                  {authLoading ? "Processing..." : isSignUpMode ? "Create Account" : "Sign In"}
+                  {authLoading
+                    ? "Processing..."
+                    : isSignUpMode
+                    ? "Create Account"
+                    : "Sign In"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsSignUpMode(!isSignUpMode)}
-                  className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline"
+                  className="text-xs text-[#6E6D68] hover:text-[#1C1C1E] dark:text-[#98989F] dark:hover:text-[#F2F2F7] underline"
                 >
-                  {isSignUpMode ? "Already have an account? Sign in" : "Need an account? Sign up"}
+                  {isSignUpMode
+                    ? "Already have an account? Sign in"
+                    : "Need an account? Sign up"}
                 </button>
               </div>
             </form>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Preferences: Timezone & Theme */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          Preferences & Timezone
+      <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs dark:border-[#2A2B30] dark:bg-[#18191C] space-y-4">
+        <h3 className="text-sm font-semibold text-[#1C1C1E] dark:text-[#F2F2F7]">
+          Preferences &amp; Timezone
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          {/* Timezone */}
           <div>
-            <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <label className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA] block mb-1.5">
               Tracking Timezone
             </label>
             <select
@@ -365,7 +391,7 @@ export function SettingsView() {
                 setTimezone(tz);
                 handleSaveProfileSettings({ timezone: tz });
               }}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full min-h-[38px] rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-xs text-[#1C1C1E] focus:border-[#3B6E8C] focus:outline-none dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
             >
               {COMMON_TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -373,17 +399,16 @@ export function SettingsView() {
                 </option>
               ))}
             </select>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-[#8E8D87] dark:text-[#6E6D75] mt-1.5">
               Timezone changes do not alter historical entry dates.
             </p>
           </div>
 
-          {/* Theme */}
           <div>
-            <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">
+            <label className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA] block mb-1.5">
               Theme Mode
             </label>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-2">
               {(["light", "dark", "system"] as const).map((th) => (
                 <button
                   key={th}
@@ -392,10 +417,10 @@ export function SettingsView() {
                     handleSaveProfileSettings({ theme: th });
                   }}
                   className={clsx(
-                    "py-2 px-1 text-xs font-semibold rounded-lg border capitalize transition",
+                    "min-h-[38px] py-2 px-1 text-xs font-semibold rounded-xl border capitalize transition",
                     theme === th
-                      ? "bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900"
-                      : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-400"
+                      ? "bg-[#1C1C1E] text-white border-[#1C1C1E] dark:bg-[#F2F2F7] dark:text-[#111214] dark:border-[#F2F2F7]"
+                      : "border-[#E6E4DD] bg-[#FAF9F6] text-[#6E6D68] hover:text-[#1C1C1E] dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#98989F]"
                   )}
                 >
                   {th}
@@ -403,26 +428,67 @@ export function SettingsView() {
               ))}
             </div>
           </div>
+
+          <div className="sm:col-span-2 pt-2 border-t border-[#F2F0EA] dark:border-[#222327]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="custom-start-date"
+                className="font-medium text-[#1C1C1E] dark:text-[#E5E5EA]"
+              >
+                365-Day Custom Start Date
+              </label>
+              {startDate !== START_DATE && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate(START_DATE);
+                    handleSaveProfileSettings({ start_date: START_DATE });
+                  }}
+                  className="text-[11px] font-medium text-[#3B6E8C] hover:underline dark:text-[#5B93B5] self-start sm:self-auto"
+                >
+                  Reset to default ({START_DATE})
+                </button>
+              )}
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <input
+                id="custom-start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                    setStartDate(val);
+                    handleSaveProfileSettings({ start_date: val });
+                  }
+                }}
+                className="min-h-[38px] rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-3 py-2 text-xs font-mono text-[#1C1C1E] focus:border-[#3B6E8C] focus:outline-none dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
+              />
+              <span className="text-[11px] text-[#6E6D68] dark:text-[#98989F] tabular-nums">
+                Active 365-day window: <strong className="text-[#1C1C1E] dark:text-[#F2F2F7]">{startDate}</strong> &rarr;{" "}
+                <strong className="text-[#1C1C1E] dark:text-[#F2F2F7]">{getEndDate(startDate)}</strong>
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Backup, Export & Restore */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 space-y-4">
+      <section className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 shadow-xs dark:border-[#2A2B30] dark:bg-[#18191C] space-y-4">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Backup & Data Portability
+          <h3 className="text-sm font-semibold text-[#1C1C1E] dark:text-[#F2F2F7]">
+            Backup &amp; Data Portability
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Never lose your records. Export your entire habit history, vocabulary progress, and notes as JSON or CSV.
+          <p className="text-xs text-[#6E6D68] dark:text-[#98989F] mt-1">
+            Export your entire habit history, vocabulary progress, and notes as JSON or CSV.
           </p>
         </div>
 
-        {/* Export Buttons */}
         <div className="flex flex-wrap gap-2.5">
           <button
             onClick={handleExportJSON}
             disabled={isExporting}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-4 py-2 text-xs font-semibold text-[#1C1C1E] hover:bg-[#F2F0EA] transition dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
           >
             <Download className="h-4 w-4" /> Export Complete Backup (JSON)
           </button>
@@ -430,21 +496,22 @@ export function SettingsView() {
           <button
             onClick={handleExportCSV}
             disabled={isExporting}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] px-4 py-2 text-xs font-semibold text-[#1C1C1E] hover:bg-[#F2F0EA] transition dark:border-[#2A2B30] dark:bg-[#111214] dark:text-[#F2F2F7]"
           >
             <FileText className="h-4 w-4" /> Export Records (CSV)
           </button>
         </div>
 
         {profile?.last_backup_at && (
-          <p className="text-[11px] text-slate-400 font-mono">
-            Last successful backup: {new Date(profile.last_backup_at).toLocaleString()}
+          <p className="text-[11px] text-[#8E8D87] dark:text-[#6E6D75] font-mono">
+            Last successful backup:{" "}
+            {new Date(profile.last_backup_at).toLocaleString()}
           </p>
         )}
 
         {/* Restore Section */}
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-          <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+        <div className="pt-4 border-t border-[#F2F0EA] dark:border-[#222327] space-y-3">
+          <h4 className="text-xs font-semibold text-[#1C1C1E] dark:text-[#E5E5EA]">
             Restore from JSON Backup
           </h4>
 
@@ -453,49 +520,63 @@ export function SettingsView() {
             type="file"
             accept=".json,application/json"
             onChange={handleFileSelect}
-            className="text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white dark:file:bg-slate-100 dark:file:text-slate-900 hover:file:opacity-90"
+            className="text-xs text-[#6E6D68] file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#1C1C1E] file:text-white dark:file:bg-[#F2F2F7] dark:file:text-[#111214] hover:file:opacity-90"
           />
 
           {restoreStatus && (
-            <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            <p className="text-xs font-medium text-[#2E7D5B] dark:text-[#3E9C73]">
               {restoreStatus}
             </p>
           )}
 
-          {/* Restore Preview Card */}
           {restorePreview && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60 text-xs space-y-2">
+            <div className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-4 dark:border-[#2A2B30] dark:bg-[#111214] text-xs space-y-2">
               <div className="flex items-center justify-between font-semibold">
                 <span>Backup Preview (v{restorePreview.version})</span>
-                <span className="text-slate-500">
-                  Exported: {new Date(restorePreview.exportedAt).toLocaleDateString()}
+                <span className="text-[#6E6D68]">
+                  Exported:{" "}
+                  {new Date(restorePreview.exportedAt).toLocaleDateString()}
                 </span>
               </div>
 
               {!restorePreview.valid ? (
-                <div className="text-rose-600 dark:text-rose-400 space-y-1">
+                <div className="text-[#B84444] dark:text-[#D96666] space-y-1">
                   <p className="font-semibold">Validation Errors:</p>
                   {restorePreview.errors.map((err, i) => (
-                    <p key={i}>• {err}</p>
+                    <p key={i}>&bull; {err}</p>
                   ))}
                 </div>
               ) : (
-                <div className="space-y-1 text-slate-700 dark:text-slate-300">
-                  <p>• Total records in backup: {restorePreview.totalEntriesInBackup}</p>
-                  <p>• New records to add: {restorePreview.entriesToInsert}</p>
-                  <p>• Older records to update: {restorePreview.entriesToUpdate}</p>
-                  <p>• Skipped (newer local version preserved): {restorePreview.entriesSkippedNewerLocal}</p>
-                  <p>• Vocabulary progress items: {restorePreview.vocabProgressCount}</p>
-                  <div className="pt-2 flex items-center gap-2">
+                <div className="space-y-1 text-[#1C1C1E] dark:text-[#E5E5EA]">
+                  <p>
+                    &bull; Total records in backup:{" "}
+                    {restorePreview.totalEntriesInBackup}
+                  </p>
+                  <p>
+                    &bull; New records to add: {restorePreview.entriesToInsert}
+                  </p>
+                  <p>
+                    &bull; Older records to update:{" "}
+                    {restorePreview.entriesToUpdate}
+                  </p>
+                  <p>
+                    &bull; Skipped (newer local version preserved):{" "}
+                    {restorePreview.entriesSkippedNewerLocal}
+                  </p>
+                  <p>
+                    &bull; Vocabulary progress items:{" "}
+                    {restorePreview.vocabProgressCount}
+                  </p>
+                  <div className="pt-2.5 flex items-center gap-2">
                     <button
                       onClick={handleConfirmRestore}
-                      className="rounded-lg bg-emerald-600 px-3.5 py-1.5 font-semibold text-white hover:bg-emerald-500 active:scale-95"
+                      className="min-h-[36px] rounded-xl bg-[#2E7D5B] px-4 py-1.5 font-semibold text-white hover:opacity-90 active:scale-95 dark:bg-[#3E9C73] dark:text-[#111214]"
                     >
                       Confirm Safe Restore
                     </button>
                     <button
                       onClick={() => setRestorePreview(null)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      className="min-h-[36px] rounded-xl border border-[#E6E4DD] bg-white px-3.5 py-1.5 font-semibold text-[#1C1C1E] hover:bg-[#F2F0EA] dark:border-[#2A2B30] dark:bg-[#18191C] dark:text-[#F2F2F7]"
                     >
                       Cancel
                     </button>
@@ -505,7 +586,7 @@ export function SettingsView() {
             </div>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { Navigation } from "@/components/nav/Navigation";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { ThemeInitializer } from "@/components/pwa/ThemeInitializer";
 
 export const metadata: Metadata = {
   title: "365 — One Day at a Time",
@@ -36,6 +37,7 @@ export default function RootLayout({
     <html lang="en" className="h-full">
       <body className="min-h-full flex flex-col antialiased selection:bg-emerald-500/20">
         <AuthProvider>
+          <ThemeInitializer />
           <ServiceWorkerRegister />
           <Navigation>{children}</Navigation>
         </AuthProvider>

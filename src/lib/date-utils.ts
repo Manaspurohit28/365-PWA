@@ -29,10 +29,10 @@ export function dateToDateString(d: Date): string {
 
 /**
  * Calculates day number (1 to 365) from a date string (YYYY-MM-DD).
- * Returns -1 if outside the range [START_DATE, END_DATE].
+ * Returns -1 if outside the 365-day range starting from startDate.
  */
-export function getDayNumber(dateStr: string): number {
-  const start = dateStringToMidnightUtc(START_DATE);
+export function getDayNumber(dateStr: string, startDate: string = START_DATE): number {
+  const start = dateStringToMidnightUtc(startDate);
   const target = dateStringToMidnightUtc(dateStr);
   const diffTime = target.getTime() - start.getTime();
   const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
@@ -47,22 +47,29 @@ export function getDayNumber(dateStr: string): number {
 /**
  * Returns date string (YYYY-MM-DD) for a given day number (1 to 365).
  */
-export function getDateForDayNumber(dayNumber: number): string {
+export function getDateForDayNumber(dayNumber: number, startDate: string = START_DATE): string {
   if (dayNumber < 1 || dayNumber > TOTAL_DAYS) {
     throw new Error(`Day number must be between 1 and ${TOTAL_DAYS}`);
   }
-  const start = dateStringToMidnightUtc(START_DATE);
+  const start = dateStringToMidnightUtc(startDate);
   const target = new Date(start.getTime() + (dayNumber - 1) * 24 * 60 * 60 * 1000);
   return dateToDateString(target);
 }
 
 /**
- * Generates all 365 date strings for the tracking period (2026-11-28 through 2027-11-27).
+ * Returns the 365th day's date string (YYYY-MM-DD) for a given start date.
  */
-export function getAllTrackingDates(): string[] {
+export function getEndDate(startDate: string = START_DATE): string {
+  return getDateForDayNumber(TOTAL_DAYS, startDate);
+}
+
+/**
+ * Generates all 365 date strings for the tracking period starting from startDate.
+ */
+export function getAllTrackingDates(startDate: string = START_DATE): string[] {
   const dates: string[] = [];
   for (let i = 1; i <= TOTAL_DAYS; i++) {
-    dates.push(getDateForDayNumber(i));
+    dates.push(getDateForDayNumber(i, startDate));
   }
   return dates;
 }
